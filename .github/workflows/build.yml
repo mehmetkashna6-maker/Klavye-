@@ -1,7 +1,9 @@
 name: APK Derle
+
 on:
   push:
-  workflow_dispatch:
+    workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,39 +12,44 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+
       - uses: android-actions/setup-android@v3
+        with:
+          accept-license: true
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+
       - name: Proje dosyalarini olustur
         run: |
-          mkdir -p TabletKlavye && cd TabletKlavye
-          cat > settings.gradle.kts <<'EOF'
+          mkdir -p TabletKlavye/app/src/main/java/com/example/tabletklavye
+          mkdir -p TabletKlavye/app/src/main/res/layout
+          mkdir -p TabletKlavye/app/src/main/res/xml
+          mkdir -p TabletKlavye/app/src/main/res/values
+
+          cat > TabletKlavye/settings.gradle.kts <<'EOF'
           pluginManagement {
-              repositories { google(); mavenCentral(); gradlePluginPortal() }
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
           }
           dependencyResolutionManagement {
-              repositories { google(); mavenCentral() }
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
           }
           rootProject.name = "TabletKlavye"
           include(":app")
           EOF
-          cat > build.gradle.kts <<'EOF'
-          plugins {
-              id("com.android.application") version "8.5.2" apply false
-              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
-          }
-          EOF
-          cat > gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx2g
-          android.nonTransitiveRClass=true
-          kotlin.code.style=official
-          EOF
-          mkdir -p app
-          cat > app/build.gradle.kts <<'EOF'
+
+          cat > TabletKlavye/app/build.gradle.kts <<'EOF'
           plugins {
               id("com.android.application")
-              id("org.jetbrains.kotlin.android")
           }
 
           android {
@@ -51,57 +58,27 @@ jobs:
 
               defaultConfig {
                   applicationId = "com.example.tabletklavye"
-                  minSdk = 24
+                  minSdk = 21
                   targetSdk = 34
                   versionCode = 1
                   versionName = "1.0"
               }
-              buildTypes {
-                  release { isMinifyEnabled = false }
-              }
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions { jvmTarget = "17" }
           }
           EOF
-          mkdir -p app/src/main/res/values
-          cat > app/src/main/res/values/strings.xml <<'EOF'
-          <resources>
-              <string name="app_name">Türkçe Q Klavye</string>
-          </resources>
-          EOF
-          mkdir -p app/src/main/res/xml
-          cat > app/src/main/res/xml/method.xml <<'EOF'
+
+          cat > TabletKlavye/app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
-          <input-method xmlns:android="http://schemas.android.com/apk/res/android"
-              android:settingsActivity="com.example.tabletklavye.MainActivity" />
-          EOF
-          mkdir -p app/src/main
-          cat > app/src/main/AndroidManifest.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.example.tabletklavye">
 
               <application
                   android:allowBackup="true"
-                  android:label="@string/app_name"
-                  android:theme="@android:style/Theme.DeviceDefault.Light">
-
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-
+                  android:label="Tablet Klavye"
+                  android:supportsRtl="true">
                   <service
-                      android:name=".KlavyeService"
-                      android:label="@string/app_name"
-                      android:exported="true"
-                      android:permission="android.permission.BIND_INPUT_METHOD">
+                      android:name=".TabletKlavyeService"
+                      android:permission="android.permission.BIND_INPUT_METHOD"
+                      android:exported="true">
                       <intent-filter>
                           <action android:name="android.view.InputMethod" />
                       </intent-filter>
@@ -110,268 +87,49 @@ jobs:
                           android:resource="@xml/method" />
                   </service>
               </application>
+
           </manifest>
           EOF
-          mkdir -p app/src/main/java/com/example/tabletklavye
-          cat > app/src/main/java/com/example/tabletklavye/MainActivity.kt <<'EOF'
-          package com.example.tabletklavye
 
-          import android.app.Activity
-          import android.content.Intent
-          import android.os.Bundle
-          import android.provider.Settings
-          import android.view.inputmethod.InputMethodManager
-          import android.widget.Button
-          import android.widget.EditText
-          import android.widget.LinearLayout
-          import android.widget.TextView
+          cat > TabletKlavye/app/src/main/res/xml/method.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <input-method xmlns:android="http://schemas.android.com/apk/res/android"
+              android:isDefault="true"
+              android:settingsActivity="com.example.tabletklavye.SettingsActivity">
+              <subtype
+                  android:label="Tablet Klavye"
+                  android:imeSubtypeLocale="tr_TR"
+                  android:imeSubtypeMode="keyboard" />
+          </input-method>
+          EOF
 
-          class MainActivity : Activity() {
-              override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate(savedInstanceState)
-                  val pad = (20 * resources.displayMetrics.density).toInt()
-                  val layout = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(pad, pad, pad, pad)
-                  }
-                  layout.addView(TextView(this).apply {
-                      text = "1) Klavyeyi etkinleştir\n2) Klavyeyi seç\n3) Aşağıdaki kutuda dene"
-                      textSize = 18f
-                  })
-                  layout.addView(Button(this).apply {
-                      text = "1) Klavyeyi etkinleştir"
-                      setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
-                  })
-                  layout.addView(Button(this).apply {
-                      text = "2) Klavyeyi seç"
-                      setOnClickListener {
-                          (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-                      }
-                  })
-                  layout.addView(EditText(this).apply {
-                      hint = "Burada dene…"
-                      textSize = 22f
-                  })
-                  setContentView(layout)
+          cat > TabletKlavye/app/src/main/res/values/strings.xml <<'EOF'
+          <resources>
+              <string name="app_name">Tablet Klavye</string>
+          </resources>
+          EOF
+
+          cat > TabletKlavye/app/src/main/java/com/example/tabletklavye/TabletKlavyeService.java <<'EOF'
+          package com.example.tabletklavye;
+
+          import android.inputmethodservice.InputMethodService;
+          import android.view.View;
+
+          public class TabletKlavyeService extends InputMethodService {
+              @Override
+              public View onCreateInputView() {
+                  return getLayoutInflater().inflate(R.layout.klavye_view, null);
               }
           }
           EOF
-          mkdir -p app/src/main/java/com/example/tabletklavye
-          cat > app/src/main/java/com/example/tabletklavye/KlavyeService.kt <<'EOF'
-          package com.example.tabletklavye
 
-          import android.graphics.Color
-          import android.graphics.drawable.GradientDrawable
-          import android.inputmethodservice.InputMethodService
-          import android.os.Handler
-          import android.os.Looper
-          import android.os.SystemClock
-          import android.text.InputType
-          import android.view.Gravity
-          import android.view.HapticFeedbackConstants
-          import android.view.KeyEvent
-          import android.view.MotionEvent
-          import android.view.View
-          import android.view.ViewGroup
-          import android.view.inputmethod.EditorInfo
-          import android.view.inputmethod.InputConnection
-          import android.widget.LinearLayout
-          import android.widget.TextView
-          import java.util.Locale
-
-          class KlavyeService : InputMethodService() {
-
-              private val tr = Locale("tr", "TR")
-              private val handler = Handler(Looper.getMainLooper())
-              private var root: LinearLayout? = null
-              private var repeatTask: Runnable? = null
-
-              private var symbols = false
-              private var shift = false
-              private var caps = false
-              private var lastShift = 0L
-
-              private fun row(s: String) = s.split(" ")
-
-              private val letterRows = listOf(
-                  row("1 2 3 4 5 6 7 8 9 0 * - BS"),
-                  row("q w e r t y u ı o p ğ ü"),
-                  row("a s d f g h j k l ş i ENTER"),
-                  row("SHIFT z x c v b n m ö ç . SHIFT"),
-                  row("SYM , LEFT SPACE RIGHT . ?")
-              )
-
-              private val symbolRows = listOf(
-                  row("1 2 3 4 5 6 7 8 9 0 * - BS"),
-                  listOf("@", "#", "₺", "_", "&", "+", "(", ")", "/", "\\", "|"),
-                  listOf("\"", "'", ":", ";", "!", "?", "%", "=", "<", ">", "ENTER"),
-                  listOf("[", "]", "{", "}", "^", "~", "`", "$", "€", "£", "."),
-                  row("ABC , LEFT SPACE RIGHT . ?")
-              )
-
-              private val weights = mapOf(
-                  "BS" to 1.7f, "SHIFT" to 1.7f, "ENTER" to 1.7f, "SYM" to 1.5f,
-                  "ABC" to 1.5f, "SPACE" to 6f, "LEFT" to 1.2f, "RIGHT" to 1.2f
-              )
-              private val labels = mapOf(
-                  "BS" to "⌫", "SHIFT" to "⇧", "ENTER" to "↵", "SYM" to "?123",
-                  "ABC" to "ABC", "SPACE" to "boşluk", "LEFT" to "←", "RIGHT" to "→"
-              )
-              private val repeatable = setOf("BS", "LEFT", "RIGHT")
-
-              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-              override fun onCreateInputView(): View {
-                  val r = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setBackgroundColor(0xFFD3D7E0.toInt())
-                      setPadding(dp(5), dp(5), dp(5), dp(8))
-                  }
-                  root = r
-                  render()
-                  return r
-              }
-
-              override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
-                  super.onStartInputView(info, restarting)
-                  val cls = info.inputType and InputType.TYPE_MASK_CLASS
-                  symbols = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE
-                  caps = false
-                  shift = false
-                  render()
-                  updateShift()
-              }
-
-              private fun render() {
-                  val r = root ?: return
-                  r.removeAllViews()
-                  val rows = if (symbols) symbolRows else letterRows
-                  for (keys in rows) {
-                      val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                      for (k in keys) line.addView(makeKey(k), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, weights[k] ?: 1f).apply {
-                          setMargins(dp(3), 0, dp(3), 0)
-                      })
-                      r.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58)).apply {
-                          topMargin = dp(3); bottomMargin = dp(3)
-                      })
-                  }
-              }
-
-              private fun makeKey(k: String): View {
-                  val special = labels.containsKey(k)
-                  val up = shift || caps
-                  val active = k == "SHIFT" && up
-                  val text = when {
-                      k == "SHIFT" && caps -> "⇪"
-                      special -> labels[k]!!
-                      up -> k.uppercase(tr)
-                      else -> k
-                  }
-                  return TextView(this).apply {
-                      this.text = text
-                      gravity = Gravity.CENTER
-                      textSize = if (special) 17f else 22f
-                      setTextColor(if (active) Color.WHITE else 0xFF1B1D24.toInt())
-                      background = GradientDrawable().apply {
-                          cornerRadius = dp(9).toFloat()
-                          setColor(
-                              when {
-                                  active -> 0xFF2F6DF6.toInt()
-                                  special -> 0xFFB9BFCC.toInt()
-                                  else -> Color.WHITE
-                              }
-                          )
-                      }
-                      setOnTouchListener { v, e -> touch(v, e, k); true }
-                  }
-              }
-
-              private fun touch(v: View, e: MotionEvent, k: String) {
-                  when (e.actionMasked) {
-                      MotionEvent.ACTION_DOWN -> {
-                          v.alpha = 0.6f
-                          v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                          press(k)
-                          if (k in repeatable) {
-                              val task = object : Runnable {
-                                  override fun run() {
-                                      press(k)
-                                      handler.postDelayed(this, 55)
-                                  }
-                              }
-                              repeatTask = task
-                              handler.postDelayed(task, 420)
-                          }
-                      }
-                      MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                          v.alpha = 1f
-                          stopRepeat()
-                      }
-                  }
-              }
-
-              private fun stopRepeat() {
-                  repeatTask?.let { handler.removeCallbacks(it) }
-                  repeatTask = null
-              }
-
-              private fun press(k: String) {
-                  val ic = currentInputConnection ?: return
-                  when (k) {
-                      "BS" -> if (ic.getSelectedText(0).isNullOrEmpty()) sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) else ic.commitText("", 1)
-                      "ENTER" -> enter(ic)
-                      "SPACE" -> { ic.commitText(" ", 1); updateShift() }
-                      "LEFT" -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_LEFT)
-                      "RIGHT" -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT)
-                      "SYM" -> { symbols = true; render() }
-                      "ABC" -> { symbols = false; render() }
-                      "SHIFT" -> {
-                          val now = SystemClock.uptimeMillis()
-                          if (now - lastShift < 350) { caps = true; shift = false }
-                          else if (caps) { caps = false; shift = false }
-                          else shift = !shift
-                          lastShift = now
-                          render()
-                      }
-                      else -> {
-                          ic.commitText(if (shift || caps) k.uppercase(tr) else k, 1)
-                          if (shift) { shift = false; render() }
-                          updateShift()
-                      }
-                  }
-              }
-
-              private fun enter(ic: InputConnection) {
-                  val ei = currentInputEditorInfo
-                  val action = (ei?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
-                  val multi = ((ei?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-                  val noEnterAction = ((ei?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
-                  if (!multi && !noEnterAction && action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
-                      ic.performEditorAction(action)
-                  } else {
-                      sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
-                  }
-                  updateShift()
-              }
-
-              /** Cümle başında otomatik büyük harf (alanın izin verdiği durumlarda). */
-              private fun updateShift() {
-                  if (caps) return
-                  val ic = currentInputConnection ?: return
-                  val ei = currentInputEditorInfo ?: return
-                  val want = ic.getCursorCapsMode(ei.inputType) != 0
-                  if (want != shift) { shift = want; render() }
-              }
-
-              override fun onFinishInputView(finishingInput: Boolean) {
-                  stopRepeat()
-                  super.onFinishInputView(finishingInput)
-              }
-          }
-          EOF
       - name: Derle
-        run: cd TabletKlavye && gradle assembleDebug --no-daemon
+        run: |
+          cd TabletKlavye
+          ./gradlew assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
-          name: TabletKlavye-APK
+          name: app-debug
           path: TabletKlavye/app/build/outputs/apk/debug/app-debug.apk
+
