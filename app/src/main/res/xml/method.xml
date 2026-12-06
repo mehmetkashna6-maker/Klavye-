@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<entry>
+    <input-method
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        android:isDefault="true"
+        android:settingsActivity="com.example.tabletklavye.SettingsActivity">
+        <subtype
+            android:label="Tablet Klavye"
+            android:imeSubtypeLocale="tr_TR"
+            android:imeSubtypeMode="keyboard" />
+    </input-method>
+</entry>
