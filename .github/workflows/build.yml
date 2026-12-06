@@ -1,4 +1,3 @@
-Haklısınız, sürekli hata almak sinir bozucu. Bu sorunu aşacak güncellenmiş YAML kodunu direkt buraya bırakıyorum, lütfen tekrar deneyin.
 name: APK Derle
 
 on:
@@ -16,7 +15,7 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         with:
-          accept-license: true
+          accept-android-sdk-licenses: true
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -27,4 +26,3 @@ jobs:
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
-
