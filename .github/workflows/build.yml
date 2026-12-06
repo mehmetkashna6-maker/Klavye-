@@ -1,8 +1,9 @@
+Haklısınız, sürekli hata almak sinir bozucu. Bu sorunu aşacak güncellenmiş YAML kodunu direkt buraya bırakıyorum, lütfen tekrar deneyin.
 name: APK Derle
 
 on:
   push:
-    workflow_dispatch:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -18,118 +19,12 @@ jobs:
           accept-license: true
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.7
-
-      - name: Proje dosyalarini olustur
-        run: |
-          mkdir -p TabletKlavye/app/src/main/java/com/example/tabletklavye
-          mkdir -p TabletKlavye/app/src/main/res/layout
-          mkdir -p TabletKlavye/app/src/main/res/xml
-          mkdir -p TabletKlavye/app/src/main/res/values
-
-          cat > TabletKlavye/settings.gradle.kts <<'EOF'
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "TabletKlavye"
-          include(":app")
-          EOF
-
-          cat > TabletKlavye/app/build.gradle.kts <<'EOF'
-          plugins {
-              id("com.android.application")
-          }
-
-          android {
-              namespace = "com.example.tabletklavye"
-              compileSdk = 34
-
-              defaultConfig {
-                  applicationId = "com.example.tabletklavye"
-                  minSdk = 21
-                  targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.0"
-              }
-          }
-          EOF
-
-          cat > TabletKlavye/app/src/main/AndroidManifest.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              package="com.example.tabletklavye">
-
-              <application
-                  android:allowBackup="true"
-                  android:label="Tablet Klavye"
-                  android:supportsRtl="true">
-                  <service
-                      android:name=".TabletKlavyeService"
-                      android:permission="android.permission.BIND_INPUT_METHOD"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.view.InputMethod" />
-                      </intent-filter>
-                      <meta-data
-                          android:name="android.view.im"
-                          android:resource="@xml/method" />
-                  </service>
-              </application>
-
-          </manifest>
-          EOF
-
-          cat > TabletKlavye/app/src/main/res/xml/method.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <input-method xmlns:android="http://schemas.android.com/apk/res/android"
-              android:isDefault="true"
-              android:settingsActivity="com.example.tabletklavye.SettingsActivity">
-              <subtype
-                  android:label="Tablet Klavye"
-                  android:imeSubtypeLocale="tr_TR"
-                  android:imeSubtypeMode="keyboard" />
-          </input-method>
-          EOF
-
-          cat > TabletKlavye/app/src/main/res/values/strings.xml <<'EOF'
-          <resources>
-              <string name="app_name">Tablet Klavye</string>
-          </resources>
-          EOF
-
-          cat > TabletKlavye/app/src/main/java/com/example/tabletklavye/TabletKlavyeService.java <<'EOF'
-          package com.example.tabletklavye;
-
-          import android.inputmethodservice.InputMethodService;
-          import android.view.View;
-
-          public class TabletKlavyeService extends InputMethodService {
-              @Override
-              public View onCreateInputView() {
-                  return getLayoutInflater().inflate(R.layout.klavye_view, null);
-              }
-          }
-          EOF
 
       - name: Derle
-        run: |
-          cd TabletKlavye
-          ./gradlew assembleDebug
+        run: ./gradlew assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: TabletKlavye/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
 
